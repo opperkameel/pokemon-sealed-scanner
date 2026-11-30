@@ -94,7 +94,54 @@ def fetch_woocommerce(shop, delay, max_pages):
         time.sleep(delay)
 
 
-ADAPTERS = {"shopify": fetch_shopify, "woocommerce": fetch_woocommerce}
+def get_html(url, timeout=25):
+    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            return resp.read().decode("utf-8", "replace")
+    except urllib.error.HTTPError as e:
+        if e.code == 404:  # page past the end
+            return ""
+        raise
+
+
+TILE = re.compile(r'<a class="pocket[^"]*" href="([^"]+)".*?<h3>(.*?)</h3>(.*?)</a>', re.S)
+AMOUNT = re.compile(r'woocommerce-Price-amount amount"><bdi>.*?</span>([\d.,]+)</bdi>', re.S)
+
+
+def _tiles(base, path, delay, max_pages, query=""):
+    """Product tiles of a WooCommerce category page, all pages: (url, title, price)."""
+    for page in range(1, max_pages + 1):
+        url = f"{base}{path.rstrip('/')}/" + (f"page/{page}/" if page > 1 else "") + query
+        tiles = TILE.findall(get_html(url))
+        if not tiles:
+            return
+        for href, title, body in tiles:
+            body = body.split("<ins", 1)[-1]  # on sale: the current price sits in <ins>
+            m = AMOUNT.search(body)
+            if m:
+                yield href, title, float(m.group(1).replace(",", ""))
+        time.sleep(delay)
+
+
+def fetch_woocommerce_pages(shop, delay, max_pages):
+    """WooCommerce shop whose product API is blocked: read its public category pages instead
+    (shop["pages"], paths). Stock comes from the shop's own "in stock" filter (?stock=instock)."""
+    base = shop["url"].rstrip("/")
+    for path in shop["pages"]:
+        in_stock = {href for href, _, _ in _tiles(base, path, delay, max_pages, "?stock=instock")}
+        for href, title, price in _tiles(base, path, delay, max_pages):
+            yield {
+                "title": re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", html.unescape(title))).strip(),
+                "price": price,
+                "currency": shop["currency"],
+                "in_stock": href in in_stock,
+                "url": href,
+                "context": path.replace("/", " "),
+            }
+
+
+ADAPTERS = {"shopify": fetch_shopify, "woocommerce": fetch_woocommerce, "woocommerce_pages": fetch_woocommerce_pages}
 
 
 def fetch_shop(shop, delay, max_pages):

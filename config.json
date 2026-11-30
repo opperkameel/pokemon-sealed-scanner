@@ -529,6 +529,20 @@
       "currency": "EUR",
       "shipping_eur": 6.95,
       "default_language": null
+    },
+    {
+      "name": "Catch 'em All Collectables",
+      "url": "https://catchemallcollectables.be",
+      "platform": "woocommerce_pages",
+      "country": "BE",
+      "currency": "EUR",
+      "shipping_eur": 6.95,
+      "default_language": null,
+      "pokemon_only": true,
+      "pages": [
+        "/product-cat/pokemon-kaarten/engelse-sets/"
+      ],
+      "_note": "Product API blocked by Cloudflare; reads the public English-sets category pages. Shipping is an estimate."
     }
   ]
 }

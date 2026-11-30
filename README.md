@@ -83,6 +83,7 @@ If the shop only sells Pokémon and doesn't put "Pokémon" in its product titles
 To pause a shop, add `"disabled": true`.
 
 Shops on other platforms (Shopware, Magento, custom sites) need their own adapter in `scanner/sources.py`.
+A WooCommerce shop whose product API is blocked can use `"platform": "woocommerce_pages"` with `"pages"` (category paths); it reads the public category pages (theme-specific, built for Catch 'em All Collectables).
 
 Shops behind Cloudflare bot protection (for example Catch Your Cards and TCG Kingdom) block automated visitors,
 so they can't be scanned, also not from GitHub. TCG Company blocks GitHub's servers but works from a home
